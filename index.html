@@ -19,6 +19,7 @@ main{padding:0 16px}h2{font-size:15px;margin:22px 0 6px;color:var(--acc)}
 .s.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.i{flex:1;min-width:0}.t{font-weight:600;overflow-wrap:anywhere}.a{color:var(--mut);font-size:12px}
 .l{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;font-size:11px;font-weight:700;max-width:190px}
 .l span{border-radius:4px;padding:1px 5px;color:#fff;min-width:28px;text-align:center}
+.st{flex:none;border:0;background:none;font-size:20px;color:var(--mut);padding:4px}.st[aria-pressed=true]{color:#e6a100}
 .p{flex:none;color:var(--acc);font-weight:700}
 #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:none}
 #bar .w{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#now{flex:1;min-width:180px}
@@ -36,25 +37,36 @@ const $=i=>document.getElementById(i), el=(t,c,x)=>{const e=document.createEleme
 const CATS=[["POPS & ANIME","POPS & ANIME"],["niconico","niconico"],["東方Project","Touhou Project"],["VARIETY","VARIETY"],["イロドリミドリ","Irodorimidori"],["ゲキマイ","Gekimai (ONGEKI / maimai)"],["ORIGINAL","ORIGINAL"]];
 const COL=["#2e9e5b","#d88a00","#d8394b","#8b3fc4","#222","#1c7ed6"];
 let cat="";
-[["","All"],...CATS].forEach(([k,n])=>{const b=el("button","",n+" "+(k?S.filter(s=>s[0]==k).length:S.length));b.setAttribute("aria-pressed",k==cat);b.onclick=()=>{cat=k;[...$("c").children].forEach(x=>x.setAttribute("aria-pressed",x==b));draw();scrollTo(0,0)};$("c").append(b)});
+const FK="chuni-favs",id=s=>s[1]+"|"+s[3];
+let favs=new Set();
+const load=()=>{try{favs=new Set(JSON.parse(localStorage.getItem(FK))||[])}catch(e){}};load();
+const count=k=>k=="fav"?S.filter(s=>favs.has(id(s))).length:k?S.filter(s=>s[0]==k).length:S.length;
+const label=()=>[...$("c").children].forEach(b=>b.textContent=b.dataset.n+" "+count(b.dataset.k));
+function fav(s,b){load();const k=id(s);favs.has(k)?favs.delete(k):favs.add(k);let ok=true;
+ try{localStorage.setItem(FK,JSON.stringify([...favs]))}catch(e){ok=false}
+ b.textContent=favs.has(k)?"★":"☆";b.setAttribute("aria-pressed",favs.has(k));label();if(cat=="fav")draw();
+ if(!ok)$("n").textContent="Favorites can't be saved in this browser"}
+addEventListener("storage",()=>{load();label();draw()});
+[["","All"],["fav","★ Favorites"],...CATS].forEach(([k,n])=>{const b=el("button");b.dataset.k=k;b.dataset.n=n;b.textContent=n+" "+count(k);b.setAttribute("aria-pressed",k==cat);b.onclick=()=>{cat=k;[...$("c").children].forEach(x=>x.setAttribute("aria-pressed",x==b));draw();scrollTo(0,0)};$("c").append(b)});
 const num=l=>parseInt(l)+(l.endsWith("+")?.5:0);
 [...new Set(S.flatMap(s=>s[4].filter(Boolean)))].sort((a,b)=>num(a)-num(b)).forEach(l=>$("lv").append(new Option("Level "+l,l)));
 const norm=t=>t.normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 let rows=[];
 function draw(){
  const q=norm($("q").value.trim()),lv=$("lv").value,L=$("list");L.textContent="";rows=[];
- const m=S.filter(s=>(!cat||s[0]==cat)&&(!lv||s[4].includes(lv))&&(!q||norm(s[1]+" "+s[2]+" "+s[3]).includes(q)));
+ const m=S.filter(s=>(!cat||(cat=="fav"?favs.has(id(s)):s[0]==cat))&&(!lv||s[4].includes(lv))&&(!q||norm(s[1]+" "+s[2]+" "+s[3]).includes(q)));
  m.sort($("so").value=="d"?(a,b)=>b[6].localeCompare(a[6]):(a,b)=>a[2].localeCompare(b[2],"ja"));
  $("n").textContent=m.length+" of "+S.length;
- CATS.forEach(([k,name])=>{const g=m.filter(s=>s[0]==k);if(!g.length)return;L.append(el("h2","",name+" · "+g.length));
+ (cat=="fav"?[["fav","Favorites"]]:CATS).forEach(([k,name])=>{const g=k=="fav"?m:m.filter(s=>s[0]==k);if(!g.length)return;L.append(el("h2","",name+" · "+g.length));
   g.forEach(s=>{const r=el("div","s"),i=el("div","i"),l=el("div","l");
    i.append(el("div","t",s[1]),el("div","a",s[3]));
    s[4].forEach((v,j)=>{if(v){const x=el("span","",v);x.style.background=COL[j];x.title=["Basic","Advanced","Expert","Master","Ultima"][j];l.append(x)}});
    if(s[5]){const x=el("span","","WE "+s[5]);x.style.background=COL[5];l.append(x)}
    const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(s[1]+" "+s[3]+" CHUNITHM");
    let p;if(PLAYER){p=el("button","p","▶");const n=rows.length;p.onclick=()=>play(n)}else{p=el("a","p","▶");p.href=yt;p.target="_blank";p.rel="noopener"}
-   p.setAttribute("aria-label","Preview "+s[1]);r.append(p,i,l);L.append(r);rows.push({s,r,yt})})});
- if(!m.length)L.append(el("p","a","No songs match."));
+   p.setAttribute("aria-label","Preview "+s[1]);const f=el("button","st",favs.has(id(s))?"★":"☆");f.setAttribute("aria-pressed",favs.has(id(s)));f.setAttribute("aria-label","Favorite "+s[1]);f.onclick=()=>fav(s,f);
+   r.append(p,i,l,f);L.append(r);rows.push({s,r,yt})})});
+ if(!m.length)L.append(el("p","a",cat=="fav"&&!count("fav")?"No favorites yet. Tap ☆ on a song to add it.":"No songs match."));
  cur=rows.findIndex(x=>x.s===song);if(cur>=0)rows[cur].r.classList.add("on");
 }
 const audio=new Audio(),cache=new Map();let cur=-1,song=null,token=0,cb=0;
