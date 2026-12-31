@@ -88,24 +88,25 @@ async function find(s){
  const bare=n=>key(n.replace(/\s*([(（\[［~〜]| - ).*$/,""));
  const same=x=>x.url&&(key(x.name)==t||bare(x.name)==t);
  const by=x=>{const n=key(x.artist);return a&&n&&(n.includes(a)||a.includes(n))};
- let h=null,loose=null,failed=0;
+ let h=null,loose=null,failed=0,answered=0;
  for(const [search,q] of [[apple,s[1]+" "+artist],[deezer,s[1]+" "+artist],[apple,s[1]],[deezer,s[1]]]){
-  let r;try{r=await search(q)}catch(e){failed++;continue}
+  let r;try{r=await search(q);answered++}catch(e){failed++;continue}
   h=r.find(x=>same(x)&&by(x));if(h)break;
   loose=loose||r.find(same)}
  h=h||loose||null;
- if(!h&&failed)throw new Error("search failed");
- if(h)h.at=Date.now();cache.set(s,h);return h}
+ if(!h&&!answered)throw new Error("search failed");
+ if(h)h.at=Date.now();if(h||!failed)cache.set(s,h);return h}
 function say(text,yt,link,src){const n=$("now");n.textContent=text+" ";[["YouTube",yt],[src,link]].forEach(([k,u])=>{if(u){const a=el("a","p",k);a.href=u;a.target="_blank";a.rel="noopener";n.append(a," ")}})}
-async function play(i){
+async function play(i,skips=0){
  if(i<0||i>=rows.length)return;const my=++token,{s,r,yt}=rows[i];cur=i;song=s;audio.pause();
  document.querySelectorAll(".s.on").forEach(x=>x.classList.remove("on"));r.classList.add("on");r.scrollIntoView({block:"nearest"});
  $("bar").style.display="block";say("Loading "+s[1]+"…",yt);
  try{const h=await find(s);if(my!=token)return;
-  if(!h){say("No preview found for "+s[1]+".",yt);return}
+  if(!h){say("No preview found for "+s[1]+".",yt);
+   if(skips&&skips<20&&$("auto").checked)setTimeout(()=>{if(my==token)play(i+1,skips+1)},600);return}
   audio.src=h.url;say(s[1]+" ("+h.src+": "+h.name+", "+h.artist+")",yt,h.link,h.src);
   await audio.play()}catch(e){if(my==token)say("Couldn't play "+s[1]+". The preview service may be busy; wait a minute.",yt)}}
-audio.onended=()=>{if($("auto").checked)play(cur+1)};
-$("prev").onclick=()=>play(cur-1);$("next").onclick=()=>play(cur+1);$("pp").onclick=()=>audio.paused?audio.play().catch(()=>{}):audio.pause();
+audio.onended=()=>{if($("auto").checked)play(cur+1,1)};
+$("prev").onclick=()=>play(cur-1);$("next").onclick=()=>play(cur+1,$("auto").checked?1:0);$("pp").onclick=()=>audio.paused?audio.play().catch(()=>{}):audio.pause();
 ["q","lv","so"].forEach(i=>$(i).addEventListener("input",draw));draw();
 </script></body></html>
