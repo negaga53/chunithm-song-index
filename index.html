@@ -57,7 +57,7 @@ function draw(){
  const m=S.filter(s=>(!cat||(cat=="fav"?favs.has(id(s)):s[0]==cat))&&(!lv||s[4].includes(lv))&&(!q||norm(s[1]+" "+s[2]+" "+s[3]).includes(q)));
  m.sort($("so").value=="d"?(a,b)=>b[6].localeCompare(a[6]):(a,b)=>a[2].localeCompare(b[2],"ja"));
  $("n").textContent=m.length+" of "+S.length;
- (cat=="fav"?[["fav","Favorites"]]:CATS).forEach(([k,name])=>{const g=k=="fav"?m:m.filter(s=>s[0]==k);if(!g.length)return;L.append(el("h2","",name+" · "+g.length));
+ CATS.forEach(([k,name])=>{const g=m.filter(s=>s[0]==k);if(!g.length)return;L.append(el("h2","",name+" · "+g.length));
   g.forEach(s=>{const r=el("div","s"),i=el("div","i"),l=el("div","l");
    i.append(el("div","t",s[1]),el("div","a",s[3]));
    s[4].forEach((v,j)=>{if(v){const x=el("span","",v);x.style.background=COL[j];x.title=["Basic","Advanced","Expert","Master","Ultima"][j];l.append(x)}});
