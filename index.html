@@ -41,7 +41,7 @@ const CATS=[["POPS & ANIME","POPS & ANIME"],["niconico","niconico"],["東方Proj
 const COL=["#2e9e5b","#d88a00","#d8394b","#8b3fc4","#222","#1c7ed6"];
 let cat="";
 const NO=new Map(),seen={};
-[...S].sort((a,b)=>a[8]-b[8]).forEach(s=>NO.set(s,seen[s[0]]=(seen[s[0]]||0)+1));
+S.forEach(s=>NO.set(s,seen[s[0]]=(seen[s[0]]||0)+1));
 const FK="chuni-favs",id=s=>s[1]+"|"+s[3];
 let favs=new Set();
 const load=()=>{try{favs=new Set(JSON.parse(localStorage.getItem(FK))||[])}catch(e){}};load();
@@ -60,7 +60,7 @@ let rows=[];
 function draw(){
  const q=norm($("q").value.trim()),lv=$("lv").value,L=$("list");L.textContent="";rows=[];
  const m=S.filter(s=>(!cat||(cat=="fav"?favs.has(id(s)):s[0]==cat))&&(!lv||s[4].includes(lv))&&(!q||norm(s[1]+" "+s[2]+" "+s[3]).includes(q)||String(NO.get(s))===q.replace(/^(no\.?|#)\s*/,"")));
- m.sort($("so").value=="d"?(a,b)=>b[6].localeCompare(a[6]):$("so").value=="r"?(a,b)=>a[2].localeCompare(b[2],"ja"):(a,b)=>a[8]-b[8]);
+ m.sort($("so").value=="d"?(a,b)=>b[6].localeCompare(a[6]):$("so").value=="r"?(a,b)=>a[2].localeCompare(b[2],"ja"):()=>0);
  $("n").textContent=m.length+" of "+S.length;
  CATS.forEach(([k,name])=>{const g=m.filter(s=>s[0]==k);if(!g.length)return;L.append(el("h2","",name+" · "+g.length));
   g.forEach(s=>{const r=el("div","s"),i=el("div","i"),l=el("div","l");
