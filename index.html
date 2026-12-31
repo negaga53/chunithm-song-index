@@ -40,6 +40,8 @@ const $=i=>document.getElementById(i), el=(t,c,x)=>{const e=document.createEleme
 const CATS=[["POPS & ANIME","POPS & ANIME"],["niconico","niconico"],["東方Project","Touhou Project"],["VARIETY","VARIETY"],["イロドリミドリ","Irodorimidori"],["ゲキマイ","Gekimai (ONGEKI / maimai)"],["ORIGINAL","ORIGINAL"]];
 const COL=["#2e9e5b","#d88a00","#d8394b","#8b3fc4","#222","#1c7ed6"];
 let cat="";
+const NO=new Map(),seen={};
+[...S].sort((a,b)=>a[2].localeCompare(b[2],"ja")).forEach(s=>NO.set(s,seen[s[0]]=(seen[s[0]]||0)+1));
 const FK="chuni-favs",id=s=>s[1]+"|"+s[3];
 let favs=new Set();
 const load=()=>{try{favs=new Set(JSON.parse(localStorage.getItem(FK))||[])}catch(e){}};load();
@@ -57,12 +59,12 @@ const norm=t=>t.normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>St
 let rows=[];
 function draw(){
  const q=norm($("q").value.trim()),lv=$("lv").value,L=$("list");L.textContent="";rows=[];
- const m=S.filter(s=>(!cat||(cat=="fav"?favs.has(id(s)):s[0]==cat))&&(!lv||s[4].includes(lv))&&(!q||norm(s[1]+" "+s[2]+" "+s[3]).includes(q)||s[8]==q.replace(/^(no\.?|#)\s*/,"")));
+ const m=S.filter(s=>(!cat||(cat=="fav"?favs.has(id(s)):s[0]==cat))&&(!lv||s[4].includes(lv))&&(!q||norm(s[1]+" "+s[2]+" "+s[3]).includes(q)||String(NO.get(s))===q.replace(/^(no\.?|#)\s*/,"")));
  m.sort($("so").value=="d"?(a,b)=>b[6].localeCompare(a[6]):(a,b)=>a[2].localeCompare(b[2],"ja"));
  $("n").textContent=m.length+" of "+S.length;
  CATS.forEach(([k,name])=>{const g=m.filter(s=>s[0]==k);if(!g.length)return;L.append(el("h2","",name+" · "+g.length));
   g.forEach(s=>{const r=el("div","s"),i=el("div","i"),l=el("div","l");
-   i.append(el("div","a","No. "+s[8]),el("div","t",s[1]),el("div","a",s[3]));
+   i.append(el("div","a","No. "+NO.get(s)),el("div","t",s[1]),el("div","a",s[3]));
    s[4].forEach((v,j)=>{if(v){const x=el("span","",v);x.style.background=COL[j];x.title=["Basic","Advanced","Expert","Master","Ultima"][j];l.append(x)}});
    if(s[5]){const x=el("span","","WE "+s[5]);x.style.background=COL[5];l.append(x)}
    const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(s[1]+" "+s[3]+" CHUNITHM");
